@@ -1,0 +1,142 @@
+{
+  "name": "Telegram Multi-Language Translation Bot",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "4530d099-8041-4142-b3e8-5a51c6cc61a0",
+      "name": "Telegram Message Received",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        320,
+        304
+      ],
+      "webhookId": "3b3f1317-05fb-4594-98c8-e76727853dc7",
+      "credentials": {
+        "telegramApi": {
+          "id": "F2zLzcJmIKeJYz06",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "options": {
+          "systemMessage": "You are a translation assistant. Detect the language of the incoming text and translate it to English. If the text is already in English, respond with the original text. Provide only the translated text without any explanations or additional commentary."
+        }
+      },
+      "id": "8be688e7-cc7a-4615-a28a-649ffcafe918",
+      "name": "Translation Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        480,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-5-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "98d79744-b5a6-45c5-901c-2991ef3005c7",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        488,
+        528
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "J4114zANyEJOWBdy",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Message Received').item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "id": "7daa6cd2-ac0d-47c9-9e74-180e86214d55",
+      "name": "Send Translation",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        816,
+        304
+      ],
+      "webhookId": "17c02a0d-9c89-41d3-a60b-8aaa858fe673",
+      "credentials": {
+        "telegramApi": {
+          "id": "F2zLzcJmIKeJYz06",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Message Received": {
+      "main": [
+        [
+          {
+            "node": "Translation Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Translation Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Translation Agent": {
+      "main": [
+        [
+          {
+            "node": "Send Translation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "d201f432-6fc9-4288-977e-bdb795c8fb54",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9222de0f0d1f8ed5009255e774ce52cd39c7623dd9ba5f043c645156a40b9a54"
+  },
+  "id": "XMikFqmibNbcOtWN",
+  "tags": []
+}
