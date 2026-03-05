@@ -1,0 +1,555 @@
+{
+  "name": "AI-Powered Sentiment-Based Support Ticket Router",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "labelIds": [
+            "INBOX"
+          ]
+        },
+        "options": {}
+      },
+      "id": "a243d60c-7f75-41a5-93bb-6ba698ae1563",
+      "name": "New Support Ticket",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        400,
+        496
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ra1HicbCuB81pB3I",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "emailContent",
+              "value": "={{ $json.snippet }}",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "subject",
+              "value": "={{ $json.subject }}",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "sender",
+              "value": "={{ $json.from }}",
+              "type": "string"
+            },
+            {
+              "id": "id-4",
+              "name": "receivedDate",
+              "value": "={{ $json.date }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ec63f45e-8c89-4383-b8bc-1f73a738e4c9",
+      "name": "Extract Email Content",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        624,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.emailContent }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a support ticket sentiment analyzer. Analyze the email content and classify the sentiment as Positive, Neutral, or Urgent. Positive means the customer is satisfied or expressing gratitude. Neutral means a standard inquiry without strong emotion. Urgent means the customer is frustrated, angry, or expressing urgency that requires immediate attention."
+        }
+      },
+      "id": "40a42eb8-8f8e-48f0-b5a5-580d54b2a0b7",
+      "name": "Analyze Sentiment",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        848,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {
+          "temperature": 0.1
+        }
+      },
+      "id": "a3f1c1da-0871-40fa-a713-0b3067e61c93",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        784,
+        720
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "J4114zANyEJOWBdy",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n\t\"type\": \"object\",\n\t\"properties\": {\n\t\t\"sentiment\": {\n\t\t\t\"type\": \"string\",\n\t\t\t\"enum\": [\"Positive\", \"Neutral\", \"Urgent\"]\n\t\t},\n\t\t\"confidence\": {\n\t\t\t\"type\": \"number\",\n\t\t\t\"minimum\": 0,\n\t\t\t\"maximum\": 1\n\t\t},\n\t\t\"reasoning\": {\n\t\t\t\"type\": \"string\",\n\t\t\t\"description\": \"Describes why this sentiment was chosen\"\n\t\t},\n\t\t\"suggestedDepartment\": {\n\t\t\t\"type\": \"string\"\n\t\t}\n\t},\n\t\"required\": [\"sentiment\", \"confidence\", \"reasoning\", \"suggestedDepartment\"]\n}"
+      },
+      "id": "8a543ca9-5e66-49d0-a776-7621818ef4b3",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        992,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output.sentiment }}",
+                    "rightValue": "Positive",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output.sentiment }}",
+                    "rightValue": "Neutral",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output.sentiment }}",
+                    "rightValue": "Urgent",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5b23c343-030f-4f41-83a1-22d92378bf2a",
+      "name": "Route by Sentiment",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1200,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "all-acme-customer-suppor",
+          "mode": "name"
+        },
+        "text": "=🎉 *Positive Feedback Received*\n\n*From:* {{ $('Extract Email Content').item.json.sender }}\n*Subject:* {{ $('Extract Email Content').item.json.subject }}\n*Sentiment:* {{ $json.output.sentiment }} (Confidence: {{ $json.output.confidence }})\n*AI Analysis:* {{ $json.output.reasoning }}\n\n*Email Content:*\n{{ $('Extract Email Content').item.json.emailContent }}",
+        "otherOptions": {}
+      },
+      "id": "fa9f5c2a-82a2-466c-8884-b388d28d27f9",
+      "name": "Notify Customer Success",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        1424,
+        304
+      ],
+      "webhookId": "8a940c46-b9bd-4567-a010-d56c7c07861c",
+      "credentials": {
+        "slackApi": {
+          "id": "FQOXt67yqW2IyOpv",
+          "name": "Slack account 5"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#all-acme-general-support",
+          "mode": "name"
+        },
+        "text": "=📋 *New Support Ticket*\n\n*From:* {{ $('Extract Email Content').item.json.sender }}\n*Subject:* {{ $('Extract Email Content').item.json.subject }}\n*Sentiment:* {{ $json.output.sentiment }} (Confidence: {{ $json.output.confidence }})\n*AI Analysis:* {{ $json.output.reasoning }}\n\n*Email Content:*\n{{ $('Extract Email Content').item.json.emailContent }}",
+        "otherOptions": {}
+      },
+      "id": "93949f9d-51b3-4595-baff-6f2386e8b922",
+      "name": "Notify General Support",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        1424,
+        496
+      ],
+      "webhookId": "061b487a-7716-4495-94b3-e41808048838",
+      "credentials": {
+        "slackApi": {
+          "id": "LTjtAOzehwmkO8F4",
+          "name": "Slack account 12"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "alert priority support",
+          "mode": "name"
+        },
+        "text": "=🚨 *URGENT: Priority Support Needed*\n\n*From:* {{ $('Extract Email Content').item.json.sender }}\n*Subject:* {{ $('Extract Email Content').item.json.subject }}\n*Sentiment:* {{ $json.output.sentiment }} (Confidence: {{ $json.output.confidence }})\n*AI Analysis:* {{ $json.output.reasoning }}\n\n*Email Content:*\n{{ $('Extract Email Content').item.json.emailContent }}\n\n⚠️ This ticket requires immediate attention!",
+        "otherOptions": {}
+      },
+      "id": "055c40c6-53ca-4f28-bede-b5a3f8b08238",
+      "name": "Alert Priority Support",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        1424,
+        688
+      ],
+      "webhookId": "282e203a-93ff-4d1d-b1c2-a6884a7a234b",
+      "credentials": {
+        "slackApi": {
+          "id": "FQOXt67yqW2IyOpv",
+          "name": "Slack account 5"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "Timestamp",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "Sender",
+              "value": "={{ $('Extract Email Content').item.json.sender }}",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "Subject",
+              "value": "={{ $('Extract Email Content').item.json.subject }}",
+              "type": "string"
+            },
+            {
+              "id": "id-4",
+              "name": "Sentiment",
+              "value": "={{ $json.output.sentiment }}",
+              "type": "string"
+            },
+            {
+              "id": "id-5",
+              "name": "Confidence",
+              "value": "={{ $json.output.confidence }}",
+              "type": "number"
+            },
+            {
+              "id": "id-6",
+              "name": "AI Reasoning",
+              "value": "={{ $json.output.reasoning }}",
+              "type": "string"
+            },
+            {
+              "id": "id-7",
+              "name": "Suggested Department",
+              "value": "={{ $json.output.suggestedDepartment }}",
+              "type": "string"
+            },
+            {
+              "id": "id-8",
+              "name": "Received Date",
+              "value": "={{ $('Extract Email Content').item.json.receivedDate }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "271f2278-bd09-4f36-a4a6-0b70339bd1d9",
+      "name": "Prepare Tracking Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1680,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1PhHh6W9mmN9Su8OOvebMHSSvje8tJFTeWlrqntiz7m0",
+          "mode": "list",
+          "cachedResultName": "leads 2026",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1PhHh6W9mmN9Su8OOvebMHSSvje8tJFTeWlrqntiz7m0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1PhHh6W9mmN9Su8OOvebMHSSvje8tJFTeWlrqntiz7m0/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "haneen"
+          ],
+          "schema": [
+            {
+              "id": "haneen",
+              "displayName": "haneen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "f8b3d41f-8062-4ac2-a926-08dae2ed840a",
+      "name": "Log to Tracking Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1872,
+        496
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "kvVtqqy6g7IUrGfs",
+          "name": "Google Sheets account 3"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "New Support Ticket": {
+      "main": [
+        [
+          {
+            "node": "Extract Email Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Email Content": {
+      "main": [
+        [
+          {
+            "node": "Analyze Sentiment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Analyze Sentiment",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Analyze Sentiment",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze Sentiment": {
+      "main": [
+        [
+          {
+            "node": "Route by Sentiment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Sentiment": {
+      "main": [
+        [
+          {
+            "node": "Notify Customer Success",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notify General Support",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert Priority Support",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Customer Success": {
+      "main": [
+        [
+          {
+            "node": "Prepare Tracking Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify General Support": {
+      "main": [
+        [
+          {
+            "node": "Prepare Tracking Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert Priority Support": {
+      "main": [
+        [
+          {
+            "node": "Prepare Tracking Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Tracking Data": {
+      "main": [
+        [
+          {
+            "node": "Log to Tracking Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "88d7cb6c-b63d-48a8-99e2-d1ef520339f4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9222de0f0d1f8ed5009255e774ce52cd39c7623dd9ba5f043c645156a40b9a54"
+  },
+  "id": "pjNKuN3h7cKsNylP",
+  "tags": []
+}
